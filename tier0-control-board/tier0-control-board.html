@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<!--
+=====================================================================
+  tier0-control-board.html
+  Tier 0 control board: security controls against threats
+=====================================================================
+  Purpose
+    Interactive one-page explainer for management and technology
+    owners of AD DS. Controls on the left, threats on the right.
+    Selecting a control shows which threats it closes or reduces,
+    what stays open, and a rough balance of coverage against admin
+    effort. The remaining list can be copied to a risk register.
+
+  VERSION HISTORY
+  v2.0 (2026-12-04)
+    - Wording revised. R-21 is named "A shared platform under Tier 0"
+      and its remaining-risk text states the condition under which it
+      applies ("Where ... is shared").
+    - The column titles are "Controls to choose from" and "Threats to
+      remove". The group of R-19 is labelled "one ID: R-19".
+    - Secured room: the texts say that a second factor at the console
+      is not part of that option. PAW: the texts speak of a check of
+      person and device in front of the tunnel.
+    - The footer points to the explanations on the page.
+    - No change to controls, threats, mapping or behaviour.
+  v1.9 (2026-12-02)
+    - R-21 (a shared platform under Tier 0) has its own section below
+      the board, with its explanation shown as plain text.
+    - "Outside this design" is a separate section after it.
+  v1.8 (2026-12-02)
+    - The two user-rights controls are named "URA GPO, outgoing" and
+      "URA GPO, incoming", the commonly used terms.
+    - New fixed item R-21 (a shared platform under Tier 0) in its own
+      box "Not solved by anything on this board". It is always
+      open, is not counted and appears in the remaining-risk text.
+    - The "Outside this design" note no longer lists the platform and
+      states what the remaining items have in common.
+  v1.7 (2026-12-02)
+    - Second switch: workplace of the administrator (PAW, secured room,
+      office computer), next to the accounts switch (two or three).
+    - Controls are available or locked according to the combination.
+      Threats that the combination cannot close are marked with the
+      reason (two accounts, or office computer).
+    - New threat R-20 (the Tier 0 path opens without a check of person
+      and device) and new control "Room access control and
+      surveillance" for the secured room.
+    - In the secured room there is no first hop: the silo is available
+      with any number of accounts and the accounts switch has no effect.
+      The effort bar turns red when the effort exceeds the target design.
+    - Internal ids of the five R-19 items renamed to R-19a to R-19e.
+  v1.6 (2026-12-02)
+    - Account model switch at the top: two accounts or three accounts
+      (default). It replaces the controls "Three-account model" and
+      "Entry account without rights".
+    - With two accounts the silo is not available, and the threats
+      R-01, R-11, R-13 and R-15 are marked "cannot be closed".
+    - Summary simplified: counts and two bars without percentages. The
+      hatched part of the coverage bar is out of reach with the chosen
+      account model. The balance graph and the formula text are removed.
+  v1.5 (2026-12-02)
+    - Texts and mapping checked against Microsoft documentation.
+    - R-13 (Tier 0 work from an office computer) is closed only by the
+      silo, the PAW and the network restriction together. Each alone
+      reduces it. New optional threat field allOf.
+    - Wording made exact for: silo (NTLM exception, ticket lifetime),
+      Remote Credential Guard, armoring, user rights, forest, managed
+      service accounts, RC4 policy, plain-text caching, break-glass
+      account, accounts outside Protected Users.
+  v1.4 (2026-12-02)
+    - The five risks that remain by design share one ID, R-19.
+  v1.3 (2026-12-02)
+    - R-11 is scoped to Tier 0 sign-in and is closed by Kerberos
+      armoring. The unarmored sign-in on the PAW hop is stated in R-19.
+    - R-12 (Kerberoasting) text states that armoring does not prevent
+      it and what takes single accounts out of reach.
+  v1.2 (2026-12-02)
+    - Threats carry stable IDs (R-01 to R-23).
+    - Protected Users is split into one threat per protection. New
+      control group with the single settings that replace the group
+      when it is not used.
+    - New control "Applied in every domain of the forest" and threat
+      R-18. A note is shown while that control is not selected.
+    - The silo now also closes the two NTLM threats (NTLM is refused
+      for accounts under an enforced authentication policy).
+    - New gaps: accounts that cannot join Protected Users or the silo,
+      user-rights rules that do not reach a machine.
+    - "Compromise underneath the directory" moved to an "Outside this
+      design" note. Controls are shown in groups.
+  v1.1 (2026-12-02)
+    - Control name and its one-line description are shown on separate
+      lines.
+  v1.0 (2026-12-02)
+    - First release. 13 controls, 20 threats in 4 groups, prerequisite
+      handling (a control that misses its prerequisite does not count),
+      presets, hover and tap explainers with cross-highlighting,
+      coverage and effort meters, balance graph, remaining-risk text.
+    - Single file, no external dependencies, no network calls, no
+      inline style attributes. Selection is kept in localStorage with
+      an in-memory fallback.
+    - All content (texts, mapping, effort weights) is in the DATA
+      block at the top of the script and can be edited there.
+=====================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tier 0 control board v2.0</title>
+<style>
+:root{
+  --paper:#FDFBF2;
+  --paper-deep:#F4EFDE;
+  --rule:#C4D9E9;
+  --margin:#E8756A;
+  --ink:#2E2E38;
+  --ink-soft:#6B6B78;
+  --soft:#1E88A8;
+  --soft-deep:#136E89;
+  --hard:#E8842B;
+  --hard-deep:#B45F12;
+  --ok:#2FA36B;
+  --ok-deep:#1E7D4F;
+  --err:#D9534F;
+  --err-deep:#B03A36;
+  --chip:#EDE6D2;
+  --card-r:20px;
+  --shadow:0 10px 30px rgba(46,46,56,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:ui-rounded,-apple-system,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, #FFE9C9 0%, transparent 60%),
+    radial-gradient(1000px 700px at -10% 110%, #D7ECF5 0%, transparent 55%),
+    var(--paper-deep);
+  color:var(--ink);
+  min-height:100vh;
+  padding:16px 12px 150px;
+}
+.wrap{max-width:1240px;margin:0 auto;}
+
+/* ---------- notebook paper ---------- */
+.paper{
+  position:relative;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 35px, var(--rule) 35px 36px),
+    var(--paper);
+  border-radius:var(--card-r);
+  box-shadow:var(--shadow);
+  padding:22px 22px 22px 54px;
+  overflow:hidden;
+}
+.paper::before{
+  content:"";position:absolute;top:0;bottom:0;left:38px;width:2px;
+  background:var(--margin);opacity:.65;
+}
+.paper.tight{padding-left:22px;background:var(--paper);}
+.paper.tight::before{display:none;}
+
+h1.title{font-size:30px;margin:2px 0 4px;letter-spacing:-.5px;}
+.subtitle{color:var(--ink-soft);margin:0;font-size:15.5px;line-height:1.45;max-width:900px;}
+h2.col-title{font-size:19px;margin:0 0 4px;}
+.col-sub{color:var(--ink-soft);font-size:13.5px;margin:0 0 12px;line-height:1.4;}
+h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:16px 0 8px;}
+h3.group:first-of-type{margin-top:4px;}
+
+/* ---------- buttons ---------- */
+.chip-btn{
+  border:none;background:var(--chip);border-radius:12px;padding:9px 13px;
+  font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;
+}
+.chip-btn:hover{background:#E3DAC0;}
+.chip-btn:active{transform:scale(.96);}
+.chip-btn.primary{background:linear-gradient(135deg,var(--soft),var(--soft-deep));color:#fff;}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center;}
+.presets span{font-size:13.5px;color:var(--ink-soft);font-weight:700;margin-right:2px;}
+
+/* ---------- summary ---------- */
+.summary{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;margin-top:16px;}
+.counts{display:flex;gap:10px;}
+.count{min-width:92px;text-align:center;border-radius:14px;padding:10px 8px;background:#fff;box-shadow:var(--shadow);}
+.count b{display:block;font-size:30px;line-height:1.1;}
+.count small{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;}
+.count.open b,.count.open small{color:var(--err-deep);}
+.count.red b,.count.red small{color:var(--hard-deep);}
+.count.closed b,.count.closed small{color:var(--ok-deep);}
+.meters{min-width:0;}
+.meter{margin:6px 0 12px;}
+.meter-head{display:flex;justify-content:space-between;font-size:14px;font-weight:700;}
+.meter-head small{color:var(--ink-soft);font-weight:600;}
+.bar{position:relative;height:14px;background:#E9E2CE;border-radius:999px;overflow:hidden;margin-top:5px;}
+.bar u{position:absolute;right:0;top:0;bottom:0;width:0;text-decoration:none;background:repeating-linear-gradient(135deg,#A9A18C 0 3px,#E9E2CE 3px 7px);transition:width .25s ease;}
+.bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .25s ease;}
+.bar.cov i{background:linear-gradient(90deg,#7CCBA2,var(--ok));}
+.bar.eff i{background:linear-gradient(90deg,#F3BD86,var(--hard));}
+.bar.eff.over i{background:linear-gradient(90deg,var(--hard),var(--err));}
+.rid{font-weight:800;color:var(--ink-soft);margin-right:7px;font-size:12.5px;letter-spacing:.02em;}
+.warn{color:var(--err-deep);font-weight:700;font-size:13.5px;margin:10px 0 0;}
+.hide{display:none;}
+.outside{margin:14px 0 0;font-size:13px;color:var(--ink-soft);line-height:1.45;}
+.fine{font-size:12.5px;color:var(--ink-soft);margin:10px 0 0;line-height:1.4;}
+
+/* ---------- board ---------- */
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px;align-items:start;}
+.item{
+  display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;
+  border:2px solid transparent;border-radius:14px;padding:10px 12px;margin:0 0 8px;
+  font-family:inherit;color:var(--ink);background:#fff;box-shadow:0 3px 10px rgba(46,46,56,.08);
+  transition:opacity .12s ease,border-color .12s ease,background .12s ease;
+}
+.item .nm{display:block;font-size:15px;font-weight:700;line-height:1.3;}
+.item .sm{display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.35;margin-top:2px;}
+.item .body{flex:1;min-width:0;}
+.item.dim{opacity:.35;}
+.item.link{border-color:var(--soft);}
+
+/* controls */
+button.ctrl{cursor:pointer;}
+.ctrl .box{
+  flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #B9B2A0;background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;margin-top:1px;
+}
+.ctrl.on{background:#E6F5EC;border-color:var(--ok);}
+.ctrl.on .box{background:var(--ok);border-color:var(--ok);}
+.ctrl.on.blocked{background:#FDF1E3;border-color:var(--hard);}
+.ctrl.on.blocked .box{background:var(--hard);border-color:var(--hard);}
+.ctrl.link{border-color:var(--soft);}
+.ctrl .needs{display:none;font-size:12.5px;font-weight:700;color:var(--hard-deep);margin-top:3px;}
+.ctrl.on.blocked .needs{display:block;}
+.ctrl.locked{background:#F1EEE4;border-style:dashed;border-color:#B9B2A0;cursor:not-allowed;}
+.ctrl.locked .nm,.ctrl.locked .sm{opacity:.55;}
+.ctrl.locked .needs{display:block;color:var(--err-deep);}
+.eff-dots{flex:none;display:flex;gap:3px;margin-top:6px;}
+
+/* account model switch */
+.model-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.model-opts.three{grid-template-columns:1fr 1fr 1fr;}
+.mopt.locked{opacity:.5;cursor:not-allowed;border-style:dashed;border-color:#B9B2A0;background:#F1EEE4;}
+#comboNotes .warn{margin:8px 0 0;}
+button.mopt{margin:0;cursor:pointer;}
+.mopt .rad{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #B9B2A0;background:#fff;margin-top:1px;position:relative;}
+.mopt.on{background:#E3F1F6;border-color:var(--soft);}
+.mopt.on .rad{border-color:var(--soft-deep);}
+.mopt.on .rad::after{content:"";position:absolute;top:4px;left:4px;right:4px;bottom:4px;border-radius:50%;background:var(--soft-deep);}
+.mopt.on.weak{background:#FDF1E3;border-color:var(--hard);}
+.mopt.on.weak .rad{border-color:var(--hard-deep);}
+.mopt.on.weak .rad::after{background:var(--hard-deep);}
+.eff-dots i{width:8px;height:8px;border-radius:50%;background:#DDD5BF;}
+.eff-dots i.f{background:var(--hard);}
+
+/* threats */
+.thr{border-left-width:6px;cursor:default;}
+.thr .badge{
+  flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;border-radius:999px;
+  padding:4px 9px;margin-top:1px;min-width:74px;text-align:center;color:#fff;
+}
+.thr.s-open{border-left-color:var(--err);background:#FCEDEC;}
+.thr.s-open .badge{background:var(--err-deep);}
+.thr.s-red{border-left-color:var(--hard);background:#FDF3E6;}
+.thr.s-red .badge{background:var(--hard-deep);}
+.thr.s-closed{border-left-color:var(--ok);background:#E6F5EC;}
+.thr.s-closed .badge{background:var(--ok-deep);}
+.thr .lockline{display:none;font-size:12px;font-weight:800;color:var(--err-deep);margin-top:3px;}
+.thr.locked{border-color:var(--err-deep);border-style:dashed;border-left-style:solid;}
+.thr.locked .lockline{display:block;}
+.thr.fixed{border-color:var(--err-deep);margin:10px 0 0;}
+.extra{margin-top:16px;}
+.extra-text{margin:10px 0 0;font-size:14.5px;line-height:1.5;max-width:1000px;}
+.thr.fixed .lockline{display:block;}
+.thr.link{border-color:var(--soft);border-left-width:6px;}
+
+/* ---------- remaining ---------- */
+.remain{margin-top:16px;}
+.remain textarea{
+  width:100%;min-height:210px;border:none;border-radius:12px;padding:12px 14px;resize:vertical;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;
+  background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #E3DCC8;
+}
+.remain-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+
+/* ---------- info panel ---------- */
+.info{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;padding:0 12px 12px;pointer-events:none;
+}
+.info-in{
+  max-width:1240px;margin:0 auto;background:#2E2E38;color:#F4F1E6;border-radius:16px;
+  padding:12px 18px;box-shadow:0 -6px 24px rgba(46,46,56,.25);min-height:74px;
+}
+.info-in b.t{display:block;font-size:15.5px;margin-bottom:3px;}
+.info-in p{margin:0;font-size:14px;line-height:1.45;}
+.info-in p.rel{margin-top:5px;font-size:13px;color:#C9D8E4;}
+.info-in .yes{color:#8FE0B4;font-weight:700;}
+.info-in .no{color:#F0B9A0;font-weight:700;}
+
+.site-foot{margin-top:16px;text-align:center;font-size:12.5px;color:var(--ink-soft);}
+
+@media (max-width:900px){
+  .board{grid-template-columns:1fr;}
+  .summary{grid-template-columns:1fr;}
+  .model-opts,.model-opts.three{grid-template-columns:1fr;}
+  h1.title{font-size:25px;}
+  .paper{padding:18px 14px 18px 40px;}
+  .paper::before{left:26px;}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="paper tight">
+    <h1 class="title">Tier 0 control board</h1>
+    <p class="subtitle">Two choices come first: how many accounts, and where the administrator sits. They decide which controls are available and which threats can be closed at all. Then select the controls on the left. What stays red or orange at the end is the remaining risk.</p>
+
+    <h3 class="group">1. Accounts</h3>
+    <div class="model-opts" id="accs" role="radiogroup" aria-label="Accounts"></div>
+    <h3 class="group">2. Workplace of the administrator</h3>
+    <div class="model-opts three" id="wps" role="radiogroup" aria-label="Workplace of the administrator"></div>
+    <div id="comboNotes"></div>
+
+    <div class="presets">
+      <span>Start from:</span>
+      <button class="chip-btn" data-preset="none">Nothing</button>
+      <button class="chip-btn" data-preset="quick">Quick wins only</button>
+      <button class="chip-btn primary" data-preset="all">Full target design</button>
+    </div>
+
+    <div class="summary">
+      <div class="counts">
+        <div class="count open"><b id="nOpen">0</b><small>Open</small></div>
+        <div class="count red"><b id="nRed">0</b><small>Reduced</small></div>
+        <div class="count closed"><b id="nClosed">0</b><small>Closed</small></div>
+      </div>
+      <div class="meters">
+        <div class="meter">
+          <div class="meter-head"><span>Threat coverage</span></div>
+          <div class="bar cov"><i id="covBar"></i><u id="covCap"></u></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>Effort for administrators</span></div>
+          <div class="bar eff"><i id="effBar"></i></div>
+        </div>
+        <p class="fine">Hatched: out of reach with this combination. A red effort bar means more effort than the full target design.</p>
+      </div>
+    </div>
+    <p class="warn" id="forestNote">Not applied in every domain of the forest: "closed" is valid only for the covered domains. The forest is the security boundary.</p>
+  </section>
+
+  <div class="board">
+    <section class="paper tight">
+      <h2 class="col-title">Controls to choose from</h2>
+      <p class="col-sub">Click to select. Dots show the effort for administrators (none to high). Point at an item for a short explanation. A control with a dashed frame is not available with the chosen accounts and workplace.</p>
+      <div id="controls"></div>
+    </section>
+    <section class="paper tight">
+      <h2 class="col-title">Threats to remove</h2>
+      <p class="col-sub">Each threat shows its state with the current selection. Point at a threat to see which controls act on it.</p>
+      <div id="threats"></div>
+    </section>
+  </div>
+
+  <section class="paper tight extra">
+    <h2 class="col-title">Not solved by anything on this board</h2>
+    <div id="fixed"></div>
+  </section>
+
+  <section class="paper tight extra">
+    <h2 class="col-title">Outside this design, to be handled separately</h2>
+    <p class="extra-text" id="outsideItems"></p>
+    <p class="extra-text" id="outsideWhy"></p>
+  </section>
+
+  <section class="paper tight remain">
+    <div class="remain-head">
+      <h2 class="col-title">Remaining risk with this selection</h2>
+      <button class="chip-btn" id="btnSel">Select text for copying</button>
+    </div>
+    <textarea id="remainTxt" readonly spellcheck="false"></textarea>
+  </section>
+
+  <p class="site-foot">Point at a control or a threat for its explanation. This page makes no network calls and stores only the current selection in this browser.</p>
+</div>
+
+<div class="info"><div class="info-in" id="info"></div></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   DATA: edit texts, mapping and effort points here.
+   Switches: MODELS (accounts: m2, m3) and WORKPLACES (w_paw, w_room,
+            w_office). They act on threats like controls and can be named
+            in "by". ln is the name used in lists.
+   Control: id, name, sm (one line), tip (hover text), cost (0 to 3),
+            needs (ids of prerequisite controls),
+            when (optional: "silo", "paw" or "room", the condition under
+            which the control is available), lockNote.
+   Threat:  id, rid (ID shown, if different), g (group), name, tip,
+            by {id: "C" closes, "R" reduces},
+            allOf (optional: sets of controls that close the threat only
+            together; one complete set is enough),
+            rest (what remains, used in the remaining-risk text),
+            lock2 (cannot be closed with two accounts, except in the
+            secured room), lockOffice (cannot be closed from an office
+            computer), crit (critical).
+            Variants of by, tip and rest: suffix O (office computer),
+            2 (two accounts outside the secured room), R (secured room).
+   Fixed:   items that no switch and no control changes. Always open, not
+            counted, shown in their own section with the tip as plain text,
+            listed in the remaining-risk text.
+   ===================================================================== */
+var MODELS = [
+  {id:"m2", sw:"acc", name:"Two accounts", sm:"One Tier 0 account opens the management machine and does all Tier 0 work.", cost:1, needs:[],
+   tip:"One Tier 0 account with full rights is typed on the first machine of the path to open the management machine, and is then used for all Tier 0 work. That first machine cannot armor, so this account cannot be placed under the silo, and armoring does not protect its sign-in."},
+  {id:"m3", sw:"acc", name:"Three accounts", sm:"An entry account without rights opens the management machine. The Tier 0 account is used only there.", cost:3, needs:[],
+   tip:"A sign-in account opens the workplace. A second account without any rights in the directory opens the management machine. The third account does the Tier 0 work and is used only on the management machine, so the silo can bind it to that machine. No single stolen account opens the whole path."}
+];
+
+var WORKPLACES = [
+  {id:"w_paw", sw:"wp", name:"PAW", ln:"PAW as workplace", sm:"Dedicated, cloud-managed workstation. Person and device are checked before the path opens. Works from anywhere.", cost:0, needs:[],
+   tip:"The administrator works from a PAW and reaches the management machine through a tunnel. A cloud sign-in with a second factor and a check of the device stand in front of the whole path."},
+  {id:"w_room", sw:"wp", name:"Secured room", ln:"Secured room as workplace", sm:"Console of the management machine in a guarded room. No remote administration. Meant as the break-glass path.", cost:5, needs:[],
+   tip:"The administrator signs in at the console of the management machine, in a room with access control and surveillance. There is no first hop, so the silo works with any number of accounts. Every task needs a person present in that room. A second factor at the console (for example a smart card) is not part of this option."},
+  {id:"w_office", sw:"wp", name:"Office computer", ln:"Office computer as workplace", sm:"The daily computer with mail and web opens a remote session to the management machine.", cost:0, needs:[],
+   tip:"The administrator opens a remote session to the management machine from the daily office computer. Everything typed, including the Tier 0 password inside the session, passes through that computer. Whoever controls it can steal the credentials or act as the administrator. A session is only as safe as the device it starts from."}
+];
+
+var CGROUPS = [
+  {id:"path", name:"Access path"},
+  {id:"krb", name:"Kerberos and account protection"},
+  {id:"host", name:"Host and network rules"},
+  {id:"ops", name:"Operations"},
+  {id:"alt", name:"If Protected Users is not used: single settings"}
+];
+
+var CONTROLS = [
+  {id:"paw", g:"path", name:"PAW", sm:"Dedicated admin workstation, no mail, no web", cost:3, needs:[], when:"paw",
+   lockNote:"Not part of this workplace.",
+   tip:"A separate, hardened and cloud-managed workstation used only for administration. Malware from mail or web on the daily computer cannot watch the admin work. Effort: a second device and a second sign-in."},
+  {id:"room", g:"path", name:"Room access control and surveillance", sm:"Only named people enter the room of the management machine, every entry is logged", cost:3, needs:["mm"], when:"room",
+   lockNote:"Only for the secured room.",
+   tip:"The management machine stands in a room that only named people may enter, with a record of every entry and camera surveillance. It takes the place of the PAW as the trusted place to work, at the price of presence for every task."},
+  {id:"mm", g:"path", name:"Management machine", sm:"The only place from which domain controllers are administered", cost:2, needs:[],
+   tip:"A hardened, domain-joined jump host. Tier 0 work starts here and nowhere else. It is the device the silo can verify, which the PAW cannot be."},
+
+  {id:"armor", g:"krb", name:"Kerberos armoring", sm:"Sign-in requests are wrapped with the computer's own ticket", cost:0, needs:[],
+   tip:"The computer protects the user's sign-in request with its own Kerberos ticket. The domain controller then knows which machine the request comes from, the sign-in data cannot be attacked offline, and error messages of the domain controller cannot be forged. Set by Group Policy, invisible for administrators. Required for the silo."},
+  {id:"silo", g:"krb", name:"Authentication policy silo", sm:"Tier 0 account works only from Tier 0 machines", cost:2, needs:["armor"], when:"silo",
+   lockNote:"Not available in this combination: the Tier 0 account signs in on a machine the directory cannot verify.",
+   tip:"User and computer are bound together: a Tier 0 account receives a ticket only when the request comes from a machine in the silo. A stolen password cannot be used to sign in from any other computer. NTLM is refused for these accounts, as long as the NTLM exception of the policy stays switched off. The ticket lifetime is set by the policy (4 hours in this design) and tickets cannot be renewed."},
+  {id:"pug", g:"krb", name:"Protected Users group", sm:"One group membership: six protections at once", cost:2, needs:[],
+   tip:"Members cannot use NTLM, cannot use old encryption (DES, RC4), cannot be delegated, get 4 hour tickets that are not renewable, and leave neither cached logons nor plain-text passwords on machines. For user accounts only, not for service or computer accounts. Effort: a new sign-in every 4 hours, no offline logon."},
+
+  {id:"uraout", g:"host", name:"URA GPO, outgoing: Tier 0 kept out of lower tiers", sm:"User rights assignment by Group Policy: Tier 0 accounts are refused on servers and workstations", cost:1, needs:[],
+   tip:"Group Policy on Tier 1 and Tier 2 machines refuses all five kinds of logon for Tier 0 accounts: network, local, Remote Desktop, batch job and service. No session with reusable Tier 0 credentials is created on a machine that a lower-tier administrator controls."},
+  {id:"urain", g:"host", name:"URA GPO, incoming: lower tiers kept out of Tier 0", sm:"User rights assignment by Group Policy: only Tier 0 administrators may log on to DCs and management machines", cost:1, needs:[],
+   tip:"Group Policy on domain controllers and management machines refuses lower-tier administrators and limits interactive and Remote Desktop logon to the Administrators group. Without it, the built-in operator groups may log on locally to domain controllers by default."},
+  {id:"rcg", g:"host", name:"Remote Credential Guard with NLA", sm:"Remote Desktop without sending the password to the target", cost:1, needs:[],
+   tip:"Kerberos requests of the Remote Desktop session are sent back to the source machine. The password and everything derived from it stay on the source and are never passed to the target. Kerberos only, used together with Network Level Authentication. While a session is open, an attacker on the target can still act as the user. After it ends, nothing remains there."},
+  {id:"acl", g:"host", name:"Network restriction", sm:"Admin ports of DCs open only from management machines", cost:1, needs:["mm"],
+   tip:"Firewall rules allow administration of domain controllers only from the management machines. With a PAW, the management machines are reachable only from the PAW network, through a tunnel that opens only after a check of person and device."},
+
+  {id:"forest", g:"ops", name:"Applied in every domain of the forest", sm:"The forest is the security boundary, not the single domain", cost:3, needs:[],
+   tip:"The controls are rolled out in the root and in every child domain. A domain left out stays a way into the whole forest, because the abilities of domain administrators cross domain boundaries. The forest is the security boundary, the domain is not."},
+  {id:"hyg", g:"ops", name:"Tier 0 account hygiene", sm:"Few members, no service names on admin accounts, operator groups empty", cost:1, needs:[],
+   tip:"Privileged groups are kept small, the built-in operator groups stay empty, admin accounts carry no service names, Tier 0 services use group managed service accounts (120-character random passwords, changed automatically), and the built-in Administrator is a guarded break-glass account."},
+  {id:"mon", g:"ops", name:"Monitoring in the SIEM", sm:"Refusals and unusual sign-ins raise an alert", cost:0, needs:[],
+   tip:"Domain controllers log every refused Tier 0 sign-in with the account and the machine. The SIEM alerts on refusals, on passwords typed on a domain controller and on use of the break-glass account. It detects, it does not prevent."},
+
+  {id:"a2", g:"alt", name:"RC4 and DES switched off by policy", sm:"Kerberos encryption types limited to AES on domain controllers", cost:3, needs:[],
+   tip:"A Group Policy setting on the domain controllers: an encryption type that is not selected is not allowed. It acts on every account and system of the domain, so every old system that still needs RC4 has to be found and fixed first. Microsoft's 2026 updates already move domain controllers to AES by default for accounts without an explicit setting."},
+  {id:"a3", g:"alt", name:"Delegation blocked per account", sm:"\"Account is sensitive and cannot be delegated\" on each Tier 0 account", cost:1, needs:[],
+   tip:"A flag set on every single Tier 0 account. It has to be set again for each new account and checked regularly."},
+  {id:"a4", g:"alt", name:"Cached logons set to zero", sm:"No stored logon verifiers on Tier 0 machines", cost:1, needs:[],
+   tip:"A Group Policy setting on every machine where Tier 0 accounts log on. It applies to all users of those machines."},
+  {id:"a5", g:"alt", name:"Plain-text credential caching switched off", sm:"WDigest and default credential delegation disabled by policy", cost:1, needs:[],
+   tip:"Group Policy and registry settings on every machine where Tier 0 accounts log on, so that Windows does not keep the password in memory in readable form."}
+];
+
+var GROUPS = [
+  {id:"cred", name:"Stolen credentials and their reuse"},
+  {id:"pugs", name:"What Protected Users covers, one item each"},
+  {id:"krb", name:"Kerberos hardening"},
+  {id:"tier", name:"Crossing the tier boundary"},
+  {id:"rest", name:"Forest coverage, and what remains by design (one ID: R-19)"}
+];
+
+var THREATS = [
+  {id:"R-01", g:"cred", name:"Stolen Tier 0 password used from another computer",
+   tip:"A password taken by phishing, a keylogger or a leak is used directly from any machine in the network to sign in as the administrator.",
+   tip2:"A password taken by phishing, a keylogger or a leak is used directly from any machine in the network to sign in as the administrator. Only the silo stops this, and the silo is not available with two accounts.",
+   by:{silo:"C", m3:"R", acl:"R", mon:"R"}, lock2:true, crit:true,
+   rest:"A stolen Tier 0 password can be used from any computer that reaches a domain controller."},
+  {id:"R-02", g:"cred", name:"Tier 0 credentials left on a server or workstation",
+   tip:"A Tier 0 administrator logs on to a lower-tier machine. Whoever controls that machine can take the credentials from memory.",
+   by:{uraout:"C", silo:"C", pug:"R"},
+   rest:"Tier 0 accounts can log on to lower-tier machines and leave reusable credentials there."},
+  {id:"R-03", g:"cred", name:"Password handed to the target during Remote Desktop",
+   tip:"With a typed password, Remote Desktop gives the credentials to the target machine. A compromised target keeps them.",
+   by:{rcg:"C", mon:"R"},
+   rest:"Remote Desktop with a typed password exposes Tier 0 credentials on the target machine."},
+  {id:"R-04", g:"cred", name:"Stolen Kerberos ticket reused",
+   tip:"A ticket taken from the memory of a machine is used until it expires. By default that is 10 hours, renewable for 7 days. The controls cut this to 4 hours without renewal, they do not remove it.",
+   by:{pug:"R", silo:"R", rcg:"R"},
+   rest:"A Kerberos ticket taken from an admin session stays usable until it expires (4 hours with the controls, up to 7 days without)."},
+
+  {id:"R-05", g:"pugs", name:"NTLM used by Tier 0 accounts",
+   tip:"The old NTLM protocol allows relay and downgrade attacks and gives no proof of the server's identity.",
+   by:{pug:"C", silo:"C"},
+   rest:"Tier 0 accounts can still authenticate with NTLM (relay, downgrade)."},
+  {id:"R-06", g:"pugs", name:"Pass-the-hash with a Tier 0 account",
+   tip:"The attacker does not need the password. The stored NTLM hash of the account is enough to log on as that account.",
+   by:{pug:"C", silo:"C", uraout:"R"},
+   rest:"The NTLM hash of a Tier 0 account can be used to log on without the password."},
+  {id:"R-07", g:"pugs", name:"Old encryption (RC4, DES) for Tier 0 sign-in",
+   tip:"Old Kerberos encryption makes captured sign-in data much easier to crack.",
+   by:{pug:"C", a2:"C"},
+   rest:"Tier 0 sign-in can fall back to RC4 or DES encryption."},
+  {id:"R-08", g:"pugs", name:"Impersonation through delegation",
+   tip:"A server trusted for delegation can act as any user who connects to it, including a Tier 0 administrator.",
+   by:{pug:"C", a3:"C"},
+   rest:"A Tier 0 account can be impersonated by a server that is trusted for delegation."},
+  {id:"R-09", g:"pugs", name:"Cached logon credentials left on machines",
+   tip:"Windows keeps a verifier of the last logons so that people can sign in offline. It can be extracted and attacked offline.",
+   by:{pug:"C", a4:"C"},
+   rest:"Tier 0 logons leave cached credentials on machines, open to offline attack."},
+  {id:"R-10", g:"pugs", name:"Plain-text password kept in memory",
+   tip:"Windows Digest and default credential delegation can keep the password in readable form in the memory of a machine. Windows Digest is off by default on current Windows, but whoever controls a machine can switch it on and wait for the next logon. Protected Users members are not cached even then.",
+   by:{pug:"C", a5:"C", rcg:"R"},
+   rest:"Machines can hold the Tier 0 password in readable form in memory."},
+
+  {id:"R-11", g:"krb", name:"Tier 0 sign-in captured on the network and cracked offline",
+   tip:"Someone who records the Kerberos sign-in of a Tier 0 account on the network can try passwords against it offline. With armoring the sign-in from a management machine travels inside the machine's own encrypted envelope and gives the listener nothing to attack.",
+   tip2:"Someone who records the Kerberos sign-in of a Tier 0 account on the network can try passwords against it offline. With two accounts the Tier 0 account signs in on the first machine of the path, which cannot armor. Armoring then protects only the later hops.",
+   by:{armor:"C", pug:"R", acl:"R"}, by2:{armor:"R", pug:"R", acl:"R"}, lock2:true,
+   rest:"The Kerberos sign-in of Tier 0 accounts can be recorded on the network and attacked offline."},
+  {id:"R-12", g:"krb", name:"Kerberoasting of privileged service accounts",
+   tip:"Any signed-in user can request a service ticket and crack the password of the service account behind it offline. This is a normal ticket request, not network listening, so armoring does not stop it. Managed service accounts and admin accounts without service names take single accounts out of reach.",
+   by:{hyg:"R"},
+   rest:"Service accounts with privileges and a password set by a person can be cracked offline (Kerberoasting). Armoring does not prevent it. It remains for every privileged service account that is not a managed service account."},
+
+  {id:"R-13", g:"tier", name:"Tier 0 work done from a daily office computer",
+   tip:"Administration from the machine that also reads mail and browses the web. Malware there sees everything the admin does. The silo stops the Tier 0 account on that computer, but the computer could still remote-control the management machine. Only the silo, the PAW and the network restriction together shut it out.",
+   tip2:"Administration from the machine that also reads mail and browses the web. Malware there sees everything the admin does. Shutting it out needs the silo, and the silo is not available with two accounts.",
+   tipO:"With this workplace the office computer is the first keyboard of the Tier 0 path. Everything typed, including the Tier 0 password inside the remote session, passes through it, and whoever controls it can act as the administrator. No control on this board changes that.",
+   tipR:"In the secured room nobody works from an office computer. The silo, the room access control and the network restriction together shut office computers out.",
+   by:{silo:"R", paw:"R", room:"R", mm:"R", acl:"R"}, allOf:[["silo","paw","acl"],["silo","room","acl"]], lock2:true, lockOffice:true, crit:true,
+   rest:"Tier 0 administration is possible from ordinary office computers."},
+  {id:"R-14", g:"tier", name:"One account for daily work and Tier 0",
+   tip:"The same account reads mail, signs in to cloud services and administers the directory. One theft opens all of it.",
+   by:{m2:"C", m3:"C"},
+   rest:"A single account covers daily work and Tier 0 administration."},
+  {id:"R-15", g:"tier", name:"The first-hop account has directory rights",
+   tip:"The first hop cannot be protected as strongly as the last one. If the account used there is powerful, its theft gives Tier 0 directly.",
+   tip2:"With two accounts the account typed at the first hop is the Tier 0 account itself. Its theft gives Tier 0 directly.",
+   tipR:"There is no first hop in the secured room. The administrator signs in at the console of the management machine.",
+   by:{m3:"C", w_room:"C"}, lock2:true,
+   rest:"The account used on the first hop holds directory rights."},
+  {id:"R-16", g:"tier", name:"Lower-tier administrators log on to DCs or management machines",
+   tip:"Server or helpdesk administrators, or members of the operator groups, open a session on a Tier 0 machine. By default the operator groups hold the right to log on locally to domain controllers.",
+   by:{urain:"C", acl:"R", hyg:"R"},
+   rest:"Lower-tier administrators and operator groups can log on to Tier 0 machines."},
+  {id:"R-17", g:"tier", name:"Admin interfaces of DCs reachable from the whole network",
+   tip:"Remote Desktop and remote management of domain controllers answer to any computer. The directory ports themselves must stay open for all clients, which is why the silo is needed in addition.",
+   by:{acl:"C", mm:"R"},
+   rest:"Administration ports of domain controllers are reachable from any network segment."},
+  {id:"R-20", g:"tier", name:"The Tier 0 path opens without a check of person and device",
+   tip:"Without a check, the way to Tier 0 opens for anyone who knows the passwords. With a PAW, the cloud sign-in asks for a second factor and checks that the device is a managed one before the tunnel opens.",
+   tipR:"The guarded room checks who enters, and the device is the management machine itself. A second factor at the console (for example a smart card) is not part of this option, so this is reduced and not closed.",
+   tipO:"From an office computer nobody checks the device, and the path opens with passwords alone. No control on this board changes that.",
+   by:{paw:"C", room:"R", mon:"R"}, lockOffice:true,
+   rest:"The path to Tier 0 opens with passwords alone. Neither the person (second factor) nor the device is verified."},
+
+  {id:"R-18", g:"rest", name:"Controls applied in some domains of the forest only",
+   tip:"Domains of one forest trust each other fully. A domain without the controls stays a way into all the others.",
+   by:{forest:"C"},
+   rest:"The controls do not cover every domain of the forest. An uncovered domain remains a path to the whole forest."},
+  {id:"R-19a", rid:"R-19", g:"rest", name:"First hop to the management machine is not bound to a device",
+   tip:"The PAW is not a domain member. It cannot prove its identity to the domain controller and cannot armor, so the sign-in of the entry account on this hop is not inside an encrypted envelope. This hop relies on the tunnel and on a powerless account.",
+   tip2:"The first machine of the path cannot prove its identity to the domain controller and cannot armor. With two accounts the account typed on this hop is the Tier 0 account itself, with full rights, and its sign-in is not inside an encrypted envelope.",
+   tipO:"The first hop starts at an office computer. No tunnel and no check of the device stand in front of it, and the sign-in on this hop is not inside an encrypted envelope.",
+   tipR:"There is no first hop in the secured room. The administrator signs in at the console of the management machine.",
+   rest:"The entry account is not bound to the PAW by Kerberos and its sign-in is not armored, so it can be captured inside the tunnel path and attacked offline. Protection of this hop rests on the tunnel, the check of person and device in front of it, and the account having no rights.",
+   rest2:"The Tier 0 account is typed on the first machine of the path, is not bound to it by Kerberos and its sign-in is not armored, so it can be captured and attacked offline.",
+   restO:"The first hop starts at an office computer, without tunnel and without a check of the device. The account typed there is not bound to that computer and its sign-in is not armored.",
+   by:{m3:"R", acl:"R", pug:"R", mon:"R", w_room:"C"}, byO:{m3:"R", pug:"R", mon:"R"}},
+  {id:"R-19b", rid:"R-19", g:"rest", name:"Break-glass Administrator is outside the policies",
+   tip:"Windows always exempts the built-in Administrator from authentication policies. It is kept as the break-glass account for recovery when everything else fails.",
+   by:{hyg:"R", mon:"R"},
+   rest:"The built-in Administrator account is exempt from the silo and must be protected by procedure (guarded password, alert on every use)."},
+  {id:"R-19c", rid:"R-19", g:"rest", name:"Accounts that cannot join Protected Users or the silo",
+   tip:"Service and computer accounts must not be added to Protected Users. Together with old systems that still need NTLM, delegation or long tickets they stay outside as exceptions.",
+   by:{hyg:"R", mon:"R"},
+   rest:"Privileged service accounts and legacy systems stay outside Protected Users and the silo as exceptions."},
+  {id:"R-19d", rid:"R-19", g:"rest", name:"URA GPO does not reach a machine",
+   tip:"The URA rules arrive by Group Policy. A machine in the wrong place of the directory, or with a blocked policy, does not get them and accepts every logon.",
+   by:{silo:"R", mon:"R"},
+   rest:"A machine that does not receive the URA GPO accepts logons the tier model forbids."},
+  {id:"R-19e", rid:"R-19", g:"rest", name:"Mistake or misuse by a legitimate Tier 0 administrator",
+   tip:"The controls decide who may act and from where. They do not judge what a rightful administrator does.",
+   by:{mon:"R"},
+   rest:"Actions of a legitimate Tier 0 administrator are not limited by these controls, only logged."}
+];
+
+var OUTSIDE_ITEMS = "The krbtgt account, replication rights, Group Policy and permission paths into Tier 0, certificate services, directory synchronisation servers and trusts to other forests.";
+var OUTSIDE_WHY = "The controls on this board protect what has been declared Tier 0. These items decide who else holds Tier 0 power without being treated as Tier 0.";
+
+var FIXED = [
+  {id:"R-21", name:"A shared platform under Tier 0",
+   tip:"Whoever administers the virtualisation, storage, backup, patching or security agents of the domain controllers controls the directory without touching any control on this board. The same holds for the management of the PAWs and management machines. The console of a virtual domain controller is the shortest way around the whole path. The way out is a platform dedicated to Tier 0, or shielded virtual machines.",
+   rest:"Where virtualisation, storage, backup, patching or security tooling of the domain controllers, or the management of the PAWs and management machines, is shared with lower tiers, its administrators can reach the directory around every control on this board, for example through the console of a virtual domain controller. No control on this board changes that. Way out: a platform dedicated to Tier 0, or shielded virtual machines."}
+];
+
+var PRESETS = {
+  none: [],
+  quick: ["armor","pug","uraout","urain","hyg","mon"],
+  all: ["paw","mm","armor","silo","pug","uraout","urain","rcg","acl","forest","hyg","mon"]
+};
+var EFFORT_WORD = ["none","low","medium","high"];
+var STORE_KEY = "tier0-control-board-v4";
+var SWITCHES = MODELS.concat(WORKPLACES);
+var ALL = SWITCHES.concat(CONTROLS);
+var FULL = PRESETS.all.concat(["room"]);
+var LOCK_TWO = "Cannot be closed with two accounts";
+var LOCK_OFFICE = "Cannot be closed from an office computer";
+
+/* ===================================================================== */
+var sel = {};
+var acc = "m3", wp = "w_paw";
+var memStore = null;
+function byId(arr,id){ for(var i=0;i<arr.length;i++){ if(arr[i].id===id){ return arr[i]; } } return null; }
+function el(tag,cls,txt){ var e=document.createElement(tag); if(cls){e.className=cls;} if(txt!==undefined){e.textContent=txt;} return e; }
+function txt(t){ return document.createTextNode(t); }
+function lname(c){ return c.ln || c.name; }
+function load(){
+  var raw = null;
+  try{ raw = window.localStorage.getItem(STORE_KEY); }catch(e){ raw = memStore; }
+  if(!raw){ return; }
+  try{
+    var o = JSON.parse(raw) || {};
+    if(byId(MODELS, o.a)){ acc = o.a; }
+    if(byId(WORKPLACES, o.w)){ wp = o.w; }
+    (o.s || []).forEach(function(id){ if(byId(CONTROLS,id)){ sel[id] = true; } });
+  }catch(e){}
+}
+function save(){
+  var raw = JSON.stringify({a:acc, w:wp, s:Object.keys(sel).filter(function(k){return sel[k];})});
+  try{ window.localStorage.setItem(STORE_KEY, raw); }catch(e){ memStore = raw; }
+}
+
+/* x is the situation that is evaluated: {sel: selected controls, acc: accounts, wp: workplace} */
+function now(){ return {sel:sel, acc:acc, wp:wp}; }
+/* two accounts hurt whenever there is a first hop, that is everywhere except in the secured room */
+function twoLock(x){ return x.acc==="m2" && x.wp!=="w_room"; }
+function available(c, x){
+  if(c.when==="silo"){ return !twoLock(x); }
+  if(c.when==="paw"){ return x.wp==="w_paw"; }
+  if(c.when==="room"){ return x.wp==="w_room"; }
+  return true;
+}
+function missing(c, x){ return c.needs.filter(function(n){ return !x.sel[n]; }); }
+function isActive(c, x){
+  if(c.sw==="acc"){ return x.acc===c.id; }
+  if(c.sw==="wp"){ return x.wp===c.id; }
+  return !!x.sel[c.id] && available(c,x) && missing(c,x).length===0;
+}
+function v(t, field, x){
+  if(x.wp==="w_office" && t[field+"O"]!==undefined){ return t[field+"O"]; }
+  if(twoLock(x) && t[field+"2"]!==undefined){ return t[field+"2"]; }
+  if(x.wp==="w_room" && t[field+"R"]!==undefined){ return t[field+"R"]; }
+  return t[field];
+}
+function lockReason(t, x){
+  if(t.lockOffice && x.wp==="w_office"){ return LOCK_OFFICE; }
+  if(t.lock2 && twoLock(x)){ return LOCK_TWO; }
+  return "";
+}
+function pickSet(t, x){
+  var sets = t.allOf || [];
+  for(var i=0;i<sets.length;i++){
+    if(sets[i].every(function(id){ return available(byId(ALL,id), x); })){ return sets[i]; }
+  }
+  return sets.length ? sets[0] : null;
+}
+function threatState(t, x){
+  var sets = t.allOf || [];
+  if(sets.some(function(set){ return set.every(function(id){ return isActive(byId(ALL,id), x); }); })){ return "closed"; }
+  var s = "open", by = v(t,"by",x), ids = Object.keys(by);
+  for(var i=0;i<ids.length;i++){
+    if(!isActive(byId(ALL, ids[i]), x)){ continue; }
+    if(by[ids[i]]==="C"){ return "closed"; }
+    s = "red";
+  }
+  return s;
+}
+function score(x){
+  var o=0,r=0,c=0,eff=0,max=0;
+  THREATS.forEach(function(t){ var s=threatState(t,x); if(s==="open"){o++;}else if(s==="red"){r++;}else{c++;} });
+  CONTROLS.forEach(function(k){
+    if(PRESETS.all.indexOf(k.id)>=0){ max+=k.cost; }
+    if(x.sel[k.id] && available(k,x)){ eff+=k.cost; }
+  });
+  max += byId(MODELS,"m3").cost;
+  eff += byId(WORKPLACES,x.wp).cost + (x.wp==="w_room" ? 0 : byId(MODELS,x.acc).cost);
+  return {open:o, red:r, closed:c, cov:(c+0.5*r)/THREATS.length, eff: max? eff/max : 0};
+}
+function ceiling(x){
+  var s = {}; FULL.forEach(function(id){ s[id]=true; });
+  return score({sel:s, acc:x.acc, wp:x.wp}).cov;
+}
+function ids(list){ return list.map(function(t){return t.rid || t.id;}); }
+function critText(list){
+  var c = ids(list.filter(function(t){return t.crit;}));
+  if(!c.length){ return ""; }
+  return c.length===1 ? " " + c[0] + " is critical." : " " + c.join(" and ") + " are critical.";
+}
+
+var ctrlEls = {}, thrEls = {};
+function hoverable(node, fn){
+  node.addEventListener("mouseenter", fn);
+  node.addEventListener("focus", fn);
+  node.addEventListener("mouseleave", clearInfo);
+  node.addEventListener("blur", clearInfo);
+}
+function effDots(cost){
+  var dots = el("span","eff-dots"); dots.title = "Effort for administrators: "+EFFORT_WORD[cost];
+  for(var i=1;i<=3;i++){ dots.appendChild(el("i", i<=cost ? "f" : "")); }
+  return dots;
+}
+function buildSwitch(wrapId, list){
+  var wrap = document.getElementById(wrapId);
+  list.forEach(function(o){
+    var b = el("button","item mopt"); b.type="button"; b.setAttribute("role","radio");
+    b.appendChild(el("span","rad",""));
+    var body = el("span","body");
+    body.appendChild(el("span","nm",o.name));
+    body.appendChild(el("span","sm",o.sm));
+    b.appendChild(body);
+    b.addEventListener("click", function(){
+      if(o.sw==="acc"){ if(wp!=="w_room"){ acc = o.id; } }else{ wp = o.id; }
+      save(); render(); showControl(o);
+    });
+    hoverable(b, function(){ showControl(o); });
+    wrap.appendChild(b);
+    ctrlEls[o.id] = {root:b, need:null};
+  });
+}
+function build(){
+  buildSwitch("accs", MODELS);
+  buildSwitch("wps", WORKPLACES);
+  var cWrap = document.getElementById("controls");
+  CGROUPS.forEach(function(cg){
+   cWrap.appendChild(el("h3","group",cg.name));
+   CONTROLS.filter(function(c){return c.g===cg.id;}).forEach(function(c){
+    var b = el("button","item ctrl"); b.type="button"; b.setAttribute("aria-pressed","false");
+    b.appendChild(el("span","box",""));
+    var body = el("span","body");
+    body.appendChild(el("span","nm",c.name));
+    body.appendChild(el("span","sm",c.sm));
+    var need = el("span","needs",""); body.appendChild(need);
+    b.appendChild(body);
+    b.appendChild(effDots(c.cost));
+    b.addEventListener("click", function(){
+      if(available(c, now())){ sel[c.id] = !sel[c.id]; save(); render(); }
+      showControl(c);
+    });
+    hoverable(b, function(){ showControl(c); });
+    cWrap.appendChild(b);
+    ctrlEls[c.id] = {root:b, need:need};
+   });
+  });
+  document.getElementById("outsideItems").textContent = OUTSIDE_ITEMS;
+  document.getElementById("outsideWhy").textContent = OUTSIDE_WHY;
+  var fWrap = document.getElementById("fixed");
+  FIXED.forEach(function(f){
+    var d = el("div","item thr s-open fixed");
+    var body = el("span","body"), nm = el("span","nm");
+    nm.appendChild(el("span","rid",f.id)); nm.appendChild(txt(f.name)); body.appendChild(nm);
+    body.appendChild(el("span","lockline","Always open. Not counted above. No switch and no control on this board changes it."));
+    d.appendChild(el("span","badge","OPEN")); d.appendChild(body);
+    fWrap.appendChild(d);
+    fWrap.appendChild(el("p","extra-text",f.tip));
+  });
+  var tWrap = document.getElementById("threats");
+  GROUPS.forEach(function(g){
+    tWrap.appendChild(el("h3","group",g.name));
+    THREATS.filter(function(t){return t.g===g.id;}).forEach(function(t){
+      var d = el("div","item thr"); d.tabIndex = 0;
+      var badge = el("span","badge","");
+      var body = el("span","body"), nm = el("span","nm");
+      nm.appendChild(el("span","rid",t.rid || t.id)); nm.appendChild(txt(t.name)); body.appendChild(nm);
+      var lock = el("span","lockline",""); body.appendChild(lock);
+      d.appendChild(badge); d.appendChild(body);
+      hoverable(d, function(){ showThreat(t); });
+      d.addEventListener("click", function(){ showThreat(t); });
+      tWrap.appendChild(d);
+      thrEls[t.id] = {root:d, badge:badge, lock:lock};
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function(b){
+    b.addEventListener("click", function(){
+      var p = b.getAttribute("data-preset");
+      sel = {}; PRESETS[p].forEach(function(id){ sel[id]=true; });
+      if(p==="all"){ acc = "m3"; wp = "w_paw"; }
+      save(); render(); clearInfo();
+    });
+  });
+  document.getElementById("btnSel").addEventListener("click", function(){
+    var ta = document.getElementById("remainTxt"); ta.focus(); ta.select();
+  });
+}
+
+var LABEL = {open:"OPEN", red:"REDUCED", closed:"CLOSED"};
+var SCLASS = {open:"s-open", red:"s-red", closed:"s-closed"};
+function comboLines(x){
+  var L = [];
+  if(x.wp==="w_office"){
+    var lo = THREATS.filter(function(t){return t.lockOffice;});
+    L.push("Office computer: " + ids(lo).join(", ") + " cannot be closed, whatever else is selected." + critText(lo) + " Whoever controls that computer controls the Tier 0 session.");
+  }
+  if(twoLock(x)){
+    var l2 = THREATS.filter(function(t){return t.lock2;});
+    L.push("Two accounts: " + ids(l2).join(", ") + " cannot be closed, whatever else is selected." + critText(l2));
+  }
+  if(x.wp==="w_room"){
+    L.push("Secured room: no remote administration. Every task needs a person present in that room. The number of accounts makes no difference here.");
+  }
+  return L;
+}
+function render(){
+  var x = now();
+  SWITCHES.forEach(function(o){
+    var r = ctrlEls[o.id].root, on = (o.sw==="acc" ? acc : wp)===o.id, lock = o.sw==="acc" && wp==="w_room";
+    r.classList.toggle("on", on && !lock);
+    r.classList.toggle("weak", on && !lock && (o.id==="m2" || o.id==="w_office"));
+    r.classList.toggle("locked", lock);
+    r.setAttribute("aria-checked", on ? "true" : "false");
+    r.setAttribute("aria-disabled", lock ? "true" : "false");
+  });
+  var notes = document.getElementById("comboNotes"); notes.textContent = "";
+  comboLines(x).forEach(function(line){ notes.appendChild(el("p","warn",line)); });
+  CONTROLS.forEach(function(c){
+    var e = ctrlEls[c.id], lock = !available(c,x), on = !!sel[c.id] && !lock, miss = missing(c, x);
+    e.root.classList.toggle("locked", lock);
+    e.root.classList.toggle("on", on);
+    e.root.classList.toggle("blocked", on && miss.length>0);
+    e.root.setAttribute("aria-pressed", on ? "true" : "false");
+    e.root.setAttribute("aria-disabled", lock ? "true" : "false");
+    e.root.firstChild.textContent = on ? (miss.length ? "!" : "✓") : "";
+    e.need.textContent = lock ? c.lockNote : (miss.length ? "Does not count yet. Needs: " + miss.map(function(n){return byId(CONTROLS,n).name;}).join(", ") : "");
+  });
+  THREATS.forEach(function(t){
+    var s = threatState(t, x), e = thrEls[t.id], why = lockReason(t,x);
+    e.root.classList.remove("s-open","s-red","s-closed");
+    e.root.classList.add(SCLASS[s]);
+    e.root.classList.toggle("locked", !!why);
+    e.lock.textContent = why;
+    e.badge.textContent = LABEL[s];
+  });
+  var sc = score(x);
+  document.getElementById("nOpen").textContent = sc.open;
+  document.getElementById("nRed").textContent = sc.red;
+  document.getElementById("nClosed").textContent = sc.closed;
+  document.getElementById("covBar").style.width = Math.round(sc.cov*100) + "%";
+  document.getElementById("covCap").style.width = Math.round((1-ceiling(x))*100) + "%";
+  document.getElementById("effBar").style.width = Math.min(100, Math.round(sc.eff*100)) + "%";
+  document.getElementById("effBar").parentNode.classList.toggle("over", sc.eff > 1.001);
+  document.getElementById("forestNote").classList.toggle("hide", isActive(byId(CONTROLS,"forest"), x));
+  document.getElementById("remainTxt").value = remainText(sc, x);
+}
+
+function remainText(sc, x){
+  var L = [];
+  var on = CONTROLS.filter(function(c){return isActive(c,x);}).map(function(c){return c.name;});
+  var blocked = CONTROLS.filter(function(c){return sel[c.id] && available(c,x) && !isActive(c,x);}).map(function(c){return c.name;});
+  var unavailable = CONTROLS.filter(function(c){return !available(c,x);}).map(function(c){return c.name;});
+  L.push("Tier 0 controls: remaining risk");
+  L.push("Accounts: " + byId(MODELS, x.acc).name + (x.wp==="w_room" ? " (no effect in the secured room)" : ""));
+  L.push("Workplace of the administrator: " + byId(WORKPLACES, x.wp).name);
+  comboLines(x).forEach(function(line){ L.push(line); });
+  if(unavailable.length){ L.push("Not available in this combination: " + unavailable.join(", ")); }
+  L.push("Selected controls: " + (on.length ? on.join(", ") : "none"));
+  if(blocked.length){ L.push("Selected but not effective (prerequisite missing): " + blocked.join(", ")); }
+  L.push("Threats: " + sc.open + " open, " + sc.red + " reduced, " + sc.closed + " closed");
+  [["open","OPEN"],["red","REDUCED"]].forEach(function(p){
+    var list = THREATS.filter(function(t){return threatState(t,x)===p[0];});
+    if(!list.length){ return; }
+    L.push(""); L.push(p[1]);
+    list.forEach(function(t){
+      var by = v(t,"by",x), keys = Object.keys(by), why = lockReason(t,x);
+      var line = "- " + (t.rid || t.id) + " " + t.name + ": " + v(t,"rest",x);
+      if(p[0]==="red"){
+        var act = keys.filter(function(id){return isActive(byId(ALL,id),x);}).map(function(id){return lname(byId(ALL,id));});
+        line += " Reduced by: " + act.join(", ") + ".";
+      }
+      if(why){
+        line += " " + why + ".";
+      }else if(p[0]==="red"){
+        var could = keys.filter(function(id){return by[id]==="C" && available(byId(ALL,id),x) && !byId(ALL,id).sw;}).map(function(id){return lname(byId(ALL,id));});
+        if(could.length){ line += " Would be closed by: " + could.join(" or ") + "."; }
+        var set = pickSet(t,x);
+        if(set){ line += " Closed only by these together: " + set.map(function(id){return lname(byId(ALL,id));}).join(", ") + "."; }
+      }
+      L.push(line);
+    });
+  });
+  if(sc.open===0 && sc.red===0){ L.push(""); L.push("No open or reduced threats on this board."); }
+  if(!isActive(byId(CONTROLS,"forest"), x)){ L.push(""); L.push("NOTE: the controls are not applied in every domain of the forest. Closed and reduced are valid only for the covered domains."); }
+  L.push(""); L.push("ALWAYS OPEN (not counted above)");
+  FIXED.forEach(function(f){ L.push("- " + f.id + " " + f.name + ": " + f.rest); });
+  L.push(""); L.push("OUTSIDE THIS DESIGN, to be handled separately");
+  L.push(OUTSIDE_ITEMS + " " + OUTSIDE_WHY);
+  return L.join("\n");
+}
+
+/* ---------- info panel and cross-highlighting ---------- */
+var infoEl = null;
+function setInfo(title, text, relNodes){
+  infoEl.textContent = "";
+  infoEl.appendChild(el("b","t",title));
+  infoEl.appendChild(el("p","",text));
+  if(relNodes && relNodes.length){ var p = el("p","rel"); relNodes.forEach(function(n){p.appendChild(n);}); infoEl.appendChild(p); }
+}
+function highlight(ctrlIds, thrIds){
+  ALL.forEach(function(c){
+    var hit = ctrlIds.indexOf(c.id)>=0;
+    ctrlEls[c.id].root.classList.toggle("link", hit);
+    ctrlEls[c.id].root.classList.toggle("dim", !hit);
+  });
+  THREATS.forEach(function(t){
+    var hit = thrIds.indexOf(t.id)>=0;
+    thrEls[t.id].root.classList.toggle("link", hit);
+    thrEls[t.id].root.classList.toggle("dim", !hit);
+  });
+}
+function clearInfo(){
+  ALL.forEach(function(c){ ctrlEls[c.id].root.classList.remove("link","dim"); });
+  THREATS.forEach(function(t){ thrEls[t.id].root.classList.remove("link","dim"); });
+  setInfo("Point at a switch, a control or a threat", "A short explanation appears here, and the items that belong together are outlined on the other side.");
+}
+function showControl(c){
+  var x = now();
+  if(c.sw==="acc"){ x = {sel:sel, acc:c.id, wp:wp}; }
+  if(c.sw==="wp"){ x = {sel:sel, acc:acc, wp:c.id}; }
+  var hit = THREATS.filter(function(t){
+    return !!v(t,"by",x)[c.id] || (t.allOf || []).some(function(set){ return set.indexOf(c.id)>=0; });
+  });
+  var rel = [];
+  function also(list, cls, msg){
+    rel.push(el("span", cls, msg));
+    list.forEach(function(t){ if(hit.indexOf(t)<0){ hit.push(t); } });
+  }
+  if(!c.sw){
+    rel.push(txt("Effort for administrators: " + EFFORT_WORD[c.cost] + "."));
+    if(c.needs.length){ rel.push(txt(" Works only together with: " + c.needs.map(function(n){return byId(CONTROLS,n).name;}).join(", ") + ".")); }
+    if(!available(c, x)){ rel.push(el("span","no"," " + c.lockNote)); }
+  }else{
+    var l2 = THREATS.filter(function(t){return t.lock2;}), lo = THREATS.filter(function(t){return t.lockOffice;});
+    if(c.sw==="acc" && wp==="w_room"){ rel.push(el("span","no","No effect in the secured room. ")); }
+    if(c.id==="m2"){ also(l2, "no", LOCK_TWO + ", from a PAW or an office computer: " + ids(l2).join(", ") + "."); }
+    if(c.id==="m3"){ also(l2, "yes", "Makes it possible to close: " + ids(l2).join(", ") + "."); }
+    if(c.id==="w_office"){ also(lo, "no", LOCK_OFFICE + ": " + ids(lo).join(", ") + "."); }
+    if(c.id==="w_paw"){ also(lo, "yes", "Makes it possible to close: " + ids(lo).join(", ") + "."); }
+    if(c.id==="w_room"){ also(l2, "yes", "No first hop: the silo is available with any number of accounts."); }
+  }
+  setInfo(c.name, c.tip, rel);
+  highlight([c.id].concat(c.needs), hit.map(function(t){return t.id;}));
+}
+function showThreat(t){
+  var x = now(), by = v(t,"by",x), keys = Object.keys(by), rel = [], why = lockReason(t,x);
+  function tag(id, last){
+    var c = byId(ALL,id), on = isActive(c, x);
+    rel.push(el("span", on ? "yes" : "no", lname(c) + (on ? " (selected)" : (!c.sw && !available(c,x) ? " (not available)" : ""))));
+    rel.push(txt(last ? ". " : ", "));
+  }
+  function part(kind, label, keepUnavailable){
+    var list = keys.filter(function(id){
+      var c = byId(ALL,id);
+      if(by[id]!==kind){ return false; }
+      if(c.sw){ return isActive(c,x) || kind==="C"; }
+      return keepUnavailable || available(c,x);
+    });
+    if(!list.length){ return; }
+    rel.push(txt(label));
+    list.forEach(function(id, i){ tag(id, i===list.length-1); });
+  }
+  if(why){ rel.push(el("span","no", why + ". ")); }
+  part("C", "Closed by: ", true);
+  var set = pickSet(t,x);
+  if(set){
+    rel.push(txt("Closed only by these together: "));
+    set.forEach(function(id, i){ tag(id, i===set.length-1); });
+  }
+  part("R", set ? "Each alone reduces it: " : "Reduced by: ", false);
+  if(!keys.length){ rel.push(txt("No control on this board acts on it. It stays on the risk register.")); }
+  setInfo((t.rid || t.id) + "  " + t.name, v(t,"tip",x), rel);
+  highlight(keys.concat(set || []), [t.id]);
+}
+
+infoEl = document.getElementById("info");
+load(); build(); render(); clearInfo();
+</script>
+</body>
+</html>
+<!-- Version: v2.0 -->

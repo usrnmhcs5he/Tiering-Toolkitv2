@@ -1,0 +1,9 @@
+# copies made for sharing, with the version in the file name
+tier0-control-board-v*.html
+
+# operating system and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
