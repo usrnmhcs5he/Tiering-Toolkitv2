@@ -84,6 +84,10 @@ meant to be run by operations staff across many domains.
     documents a public reader cannot open. This covers code, comments,
     documentation, backlog, version history, commit messages, pull request
     and release texts. The hygiene check (item 10) includes it.
+14. **How changes land:** documentation and rule changes are pushed straight
+    to `main` after the checks. Script changes go to a branch, and the owner
+    opens the pull request from a prefilled link, so CI runs under Windows
+    PowerShell 5.1 before the merge.
 
 ## Safety model invariants (the point of the tool - never weaken)
 
