@@ -77,6 +77,13 @@ meant to be run by operations staff across many domains.
 12. **GitHub steps for the owner:** when a step must be done by the project
     owner on GitHub (tag, release, settings), give a ready-to-click link with
     the fields prefilled, not only instructions.
+13. **Generic content only:** everything published here must apply to any
+    organisation. Texts say what a control, or a missing control, means. They
+    never describe the current state of a real environment, never point to a
+    customer, a project, a meeting or work in progress, and never refer to
+    documents a public reader cannot open. This covers code, comments,
+    documentation, backlog, version history, commit messages, pull request
+    and release texts. The hygiene check (item 10) includes it.
 
 ## Safety model invariants (the point of the tool - never weaken)
 
